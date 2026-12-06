@@ -144,7 +144,7 @@
           :schema $ quote $ Fn respo.schema/RespoEvent (-> String) (:features :js-ffi)
         'make-regex $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn make-regex (pattern)
-            js-cast (new js/RegExp pattern) 'RegexHost
+            js-cast (calcit.js/new js/RegExp pattern) 'RegexHost
           :examples $ []
           :schema $ quote $ Fn String (-> RegexHost) (:features :js-ffi)
         'pattern-lines $ %{} 'CodeEntry (:doc |)
@@ -173,7 +173,7 @@
         'split-regex $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn split-regex (text pattern)
             decode-map-as
-              to-calcit-data (js/String.prototype.split.call text pattern) true
+              calcit.js/to-calcit-data (js/String.prototype.split.call text pattern) true
               List String
           :examples $ []
           :schema $ quote $ Fn String RegexHost
@@ -233,7 +233,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             match
               storage-get $ .unwrap $ get config/site :storage-key
               (:some raw)
