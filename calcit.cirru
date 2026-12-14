@@ -24,17 +24,20 @@
                 {} $ :style $ .merge ui/global ui/fullscreen ui/row
                 div
                   {} $ :style $ .merge ui/expand ui/row
-                  if store.:rendered? (comp-reader-ui store.:content)
-                    textarea $ {} (:value store.:content) (:autofocus true) (:placeholder "|Paste text here, then hit \"Toggle\" button...")
-                      :style $ .merge ui/expand ui/textarea $ {}
-                        :border $ str "|1px solid " $ hsl 0 0 94
-                        :padding "|40px 80px"
-                        :background-color $ hsl 0 0 94
-                      :on-input $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
-                          Fn Op $ -> Unit
-                          -> Unit
-                        d! $ Op :content $ event-value e
+                  if store.:rendered?
+                    assert-type (comp-reader-ui store.:content) respo.schema/ChildNode
+                    assert-type
+                      textarea $ {} (:value store.:content) (:autofocus true) (:placeholder "|Paste text here, then hit \"Toggle\" button...")
+                        :style $ .merge ui/expand ui/textarea $ {}
+                          :border $ str "|1px solid " $ hsl 0 0 94
+                          :padding "|40px 80px"
+                          :background-color $ hsl 0 0 94
+                        :on-input $ fn (e d!)
+                          hint-fn $ Fn respo.schema/RespoEvent
+                            Fn Op $ -> Unit
+                            -> Unit
+                          d! $ Op :content $ event-value e
+                      , respo.schema/ChildNode
                 a $ {}
                   :class-name $ str-spaced css/link css-toggle
                   :inner-text |Toggle
@@ -62,7 +65,9 @@
                 list-> ({})
                   -> (intersperse words "| ")
                     map-indexed $ fn (j word)
-                      [] j $ if (= word "| ") (<> "| ") (comp-word-ui word)
+                      [] j $ if (= word "| ")
+                        assert-type (<> "| ") respo.schema/ChildNode
+                        assert-type (comp-word-ui word) respo.schema/ChildNode
                 a $ {} (:inner-text |Speech)
                   :class-name $ str-spaced css/link css-speech-button
                   :on-click $ fn (e d!)
@@ -237,7 +242,10 @@
             match
               storage-get $ .unwrap $ get config/site :storage-key
               (:some raw)
-                dispatch! $ app.schema/Op :hydrate-storage $ app.schema/decode-store (parse-cirru-edn raw)
+                match (edn:parse raw)
+                  (:ok parsed)
+                    dispatch! $ app.schema/Op :hydrate-storage $ app.schema/decode-store parsed
+                  (:err _) &unit
               (:none) &unit
             render-app!
             add-watch! *reel :changes $ fn (reel prev)
@@ -268,9 +276,15 @@
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
-            storage-set!
-              .unwrap $ get config/site :storage-key
-              format-cirru-edn $ &struct:to-map $ :store @*reel
+            let
+                current $ :store @*reel
+              storage-set!
+                .unwrap $ get config/site :storage-key
+                edn:format $ EdnValue :map $ {}
+                    EdnValue :tag |content
+                    EdnValue :string $ :content current
+                  (EdnValue :tag |rendered?)
+                    EdnValue :bool $ :rendered? current
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
@@ -281,9 +295,15 @@
                   hint-fn $ Fn (typed/State app.schema/Op app.schema/Store) (typed/State app.schema/Op app.schema/Store) (-> Unit)
                   render-app!
                 reset! *reel $ typed/refresh updater @*reel app.schema/store
-                hud! |ok~ |Ok
+                let
+                    hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :io :js-ffi)
+                  hud-str! |ok~ |Ok
                 , &unit
-              do (hud! |error build-errors) &unit
+              do
+                let
+                    hud-val! $ js-cast hud! $ Fn String JsObject (-> Unit) (:features :io :js-ffi)
+                  hud-val! |error build-errors
+                , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
@@ -330,22 +350,40 @@
           :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map Dynamic Dynamic
+            :states $ Map respo.schema/CoordKey respo.schema/StateValue
             :content String
             :rendered? Bool
           :examples $ []
           :schema $ quote StructDef
         'decode-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-store (raw)
-            if (struct? raw)
-              decode-map-as (&struct:to-map raw) app.schema/Store
-              decode-map-as raw app.schema/Store
+            match raw
+              (:map entries)
+                let
+                    content $ match
+                      get entries $ EdnValue :tag |content
+                      (:some v)
+                        match v
+                          (:string s) s
+                          _ $ raise "|Expected string :content"
+                      (:none) (raise "|Missing :content")
+                    rendered? $ match
+                      get entries $ EdnValue :tag |rendered?
+                      (:some v)
+                        match v
+                          (:bool b) b
+                          _ $ raise "|Expected bool :rendered?"
+                      (:none) (raise "|Missing :rendered?")
+                  Store :states (:states store) :content content :rendered? rendered?
+              _ $ raise "|Expected EDN map for Store"
           :examples $ []
-          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn EdnValue (-> Store)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states
-              {} $ :cursor $ []
+              assert-type
+                {} $ :cursor $ respo.schema/state-value ([])
+                Map respo.schema/CoordKey respo.schema/StateValue
               , :content | :rendered? false
           :examples $ []
           :schema $ quote Store
@@ -357,9 +395,7 @@
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor data)
-                assoc store :states $ decode-map-as
-                  update-state-tree (:states store) cursor data
-                  Map Dynamic Dynamic
+                assoc store :states $ update-state-map (:states store) cursor data
               (:content data) (assoc store :content data)
               (:toggle-rendered) (update store :rendered? not)
               (:hydrate-storage data) data
@@ -368,5 +404,5 @@
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
           :require
-            respo.cursor :refer $ update-state-tree
+            respo.cursor :refer $ update-state-map
             app.schema :as schema
