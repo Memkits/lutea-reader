@@ -48,9 +48,9 @@ test("actual initial Store renders without decoding a Struct as a Map", () => {
   assert.equal(main.mount_target, mount);
 });
 test("whole-store states Enum preserves typed content and rendering flag", () => {
-  const before = c.assoc(store, t.content, "Original content");
+  const before = { ...store, content: "Original content" };
   const next = updater(before, op("states", c._$L_(t.editor), "UI data"), "fixture", 0);
-  assert.ok(c.struct_$q_(next));
+  assert.equal(next.__struct, "app.schema/Store");
   assert.equal(read(next, "content"), "Original content");
   assert.equal(read(next, "rendered?"), false);
   assert.equal(read(read(read(next, "states"), "editor"), "data"), "UI data");
@@ -62,25 +62,33 @@ test("nominal content/toggle Enums retain actual reading content", () => {
   assert.equal(read(shown, "rendered?"), true);
   const html = renderReader(new_reel(shown));
   assert.ok(html.includes("Speech"));
-  assert.equal(app.split_regex(read(shown, "content"), app.pattern_lines).toArray().length, 2);
-  assert.deepEqual(app.split_regex(":keyword", app.pattern_lines).toArray(), [":keyword"]);
+  assert.equal(Array.from(app.split_regex(read(shown, "content"), app.pattern_lines)).length, 2);
+  assert.deepEqual(Array.from(app.split_regex(":keyword", app.pattern_lines)), [":keyword"]);
   const paragraphText = make_string(app.comp_paragraph_ui("First paragraph: Calcit 0.30.1.")).replace(/<[^>]*>/g, "");
   assert.ok(paragraphText.includes("First paragraph: Calcit 0.30.1."), "Reading view preserves English word spaces");
 });
 test("legacy Maps and saved typed Stores validate once before hydration", () => {
-  const legacy = map(t.states, map(), t.content, "Legacy text", t["rendered?"], true);
-  for (const value of [legacy, decode_store(legacy), c.parse_cirru_edn(c.format_cirru_edn(decode_store(legacy)))]) {
+  const parseEdn = (text) => {
+    const res = c.edn_$o_parse(text);
+    assert.equal(res.tag, "ok");
+    return res.fields[0];
+  };
+  const legacyEdn = parseEdn("{} (:states ({})) (:content \"|Legacy text\") (:rendered? true)");
+  const firstDecoded = decode_store(legacyEdn);
+  const roundTripped = parseEdn(c.format_cirru_edn(firstDecoded));
+  for (const value of [legacyEdn, roundTripped]) {
     const decoded = decode_store(value);
-    assert.ok(c.struct_$q_(decoded));
+    assert.equal(decoded.__struct, "app.schema/Store");
     const hydrated = updater(store, op("hydrate-storage", decoded), "fixture", 0);
     assert.equal(read(hydrated, "content"), "Legacy text");
     assert.equal(read(hydrated, "rendered?"), true);
   }
 });
 test("external invalid saved data is rejected instead of asserted valid", () => {
-  assert.throws(() => decode_store(null));
-  assert.throws(() => decode_store(map(t.content, 42, t["rendered?"], true, t.states, map())));
-  assert.throws(() => decode_store(map(t.content, "text", t.states, map())));
+  const parseEdn = (text) => c.edn_$o_parse(text).fields[0];
+  assert.throws(() => decode_store(parseEdn("do nil")));
+  assert.throws(() => decode_store(parseEdn("{} (:content 42) (:rendered? true) (:states ({}))")));
+  assert.throws(() => decode_store(parseEdn("{} (:content |text) (:states ({}))")));
 });
 test("actual main persistence uses the original key and a compatible Map round trip", () => {
   const prior = globalThis.localStorage;
@@ -103,9 +111,10 @@ test("actual main persistence uses the original key and a compatible Map round t
     main.persist_storage_$x_();
     assert.equal(writes.length, 1);
     assert.equal(writes[0][0], "lutea-reader");
-    const saved = c.parse_cirru_edn(writes[0][1]);
-    assert.ok(c.map_$q_(saved));
-    assert.equal(read(decode_store(saved), "content"), "Saved fixture");
+    const parsed = c.edn_$o_parse(writes[0][1]);
+    assert.equal(parsed.tag, "ok");
+    assert.equal(parsed.fields[0].tag, "map");
+    assert.equal(read(decode_store(parsed.fields[0]), "content"), "Saved fixture");
   } finally {
     if (prior === undefined) delete globalThis.localStorage; else globalThis.localStorage = prior;
     if (priorWindow === undefined) delete globalThis.window; else globalThis.window = priorWindow;

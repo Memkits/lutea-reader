@@ -359,17 +359,17 @@
                       (:some v)
                         match v
                           (:string s) s
-                          _ |
-                      (:none) |
+                          _ $ raise "|Expected string :content"
+                      (:none) (raise "|Missing :content")
                     rendered? $ match
                       get entries $ EdnValue :tag |rendered?
                       (:some v)
                         match v
                           (:bool b) b
-                          _ false
-                      (:none) false
+                          _ $ raise "|Expected bool :rendered?"
+                      (:none) (raise "|Missing :rendered?")
                   Store :states (:states store) :content content :rendered? rendered?
-              _ store
+              _ $ raise "|Expected EDN map for Store"
           :examples $ []
           :schema $ quote $ Fn EdnValue (-> Store)
         'store $ %{} 'CodeEntry (:doc |)
