@@ -276,9 +276,15 @@
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
-            storage-set!
-              .unwrap $ get config/site :storage-key
-              format-cirru-edn $ :store @*reel
+            let
+                current $ :store @*reel
+              storage-set!
+                .unwrap $ get config/site :storage-key
+                edn:format $ EdnValue :map $ {}
+                    EdnValue :tag |content
+                    EdnValue :string $ :content current
+                  (EdnValue :tag |rendered?)
+                    EdnValue :bool $ :rendered? current
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)

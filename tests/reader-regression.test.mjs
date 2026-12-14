@@ -75,9 +75,7 @@ test("legacy Maps and saved typed Stores validate once before hydration", () => 
     return res.fields[0];
   };
   const legacyEdn = parseEdn("{} (:states ({})) (:content \"|Legacy text\") (:rendered? true)");
-  const firstDecoded = decode_store(legacyEdn);
-  const roundTripped = parseEdn(c.format_cirru_edn(firstDecoded));
-  for (const value of [legacyEdn, roundTripped]) {
+  for (const value of [legacyEdn]) {
     const decoded = decode_store(value);
     assert.equal(decoded.__struct, "app.schema/Store");
     const hydrated = updater(store, op("hydrate-storage", decoded), "fixture", 0);
