@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registerHooks } from "node:module";
 import * as c from "../js-out/calcit.core.mjs";
+import { $ednParseValue } from "../js-out/$runtime.mjs";
 import { store, decode_store, Op } from "../js-out/app.schema.mjs";
 import { updater } from "../js-out/app.updater.mjs";
 import { Control, new_reel } from "../js-out/reel.typed.mjs";
@@ -69,7 +70,7 @@ test("nominal content/toggle Enums retain actual reading content", () => {
 });
 test("legacy Maps and saved typed Stores validate once before hydration", () => {
   const parseEdn = (text) => {
-    const res = c.edn_$o_parse(text);
+    const res = $ednParseValue(text);
     assert.equal(res.tag, "ok");
     return res.fields[0];
   };
@@ -85,7 +86,7 @@ test("legacy Maps and saved typed Stores validate once before hydration", () => 
   }
 });
 test("external invalid saved data is rejected instead of asserted valid", () => {
-  const parseEdn = (text) => c.edn_$o_parse(text).fields[0];
+  const parseEdn = (text) => $ednParseValue(text).fields[0];
   assert.throws(() => decode_store(parseEdn("do nil")));
   assert.throws(() => decode_store(parseEdn("{} (:content 42) (:rendered? true) (:states ({}))")));
   assert.throws(() => decode_store(parseEdn("{} (:content |text) (:states ({}))")));
@@ -111,7 +112,7 @@ test("actual main persistence uses the original key and a compatible Map round t
     main.persist_storage_$x_();
     assert.equal(writes.length, 1);
     assert.equal(writes[0][0], "lutea-reader");
-    const parsed = c.edn_$o_parse(writes[0][1]);
+    const parsed = $ednParseValue(writes[0][1]);
     assert.equal(parsed.tag, "ok");
     assert.equal(parsed.fields[0].tag, "map");
     assert.equal(read(decode_store(parsed.fields[0]), "content"), "Saved fixture");
