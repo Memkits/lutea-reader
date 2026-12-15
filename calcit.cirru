@@ -228,6 +228,7 @@
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
               (app.schema/Op action)
                 typed/record-op updater @*reel action (generate-id!) (host/now-ms)
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn app.schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
@@ -248,9 +249,6 @@
                   (:err _) &unit
               (:none) &unit
             render-app!
-            add-watch! *reel :changes $ fn (reel prev)
-              hint-fn $ Fn (typed/State app.schema/Op app.schema/Store) (typed/State app.schema/Op app.schema/Store) (-> Unit)
-              render-app!
             listen-devtools! |k on-control!
             add-event-listener! |beforeunload $ fn (_)
               hint-fn $ Fn js-ffi.browser/EventHost $ -> Unit
@@ -290,11 +288,9 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev)
-                  hint-fn $ Fn (typed/State app.schema/Op app.schema/Store) (typed/State app.schema/Op app.schema/Store) (-> Unit)
-                  render-app!
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel app.schema/store
+                render-app!
                 let
                     hud-str! $ js-cast hud! $ Fn String String (-> Unit) (:features :io :js-ffi)
                   hud-str! |ok~ |Ok
