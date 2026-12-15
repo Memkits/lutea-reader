@@ -217,6 +217,10 @@
         :code $ quote $ ns app.config
     'app.main $ %{} 'FileEntry
       :defs $ {}
+        '*mounted? $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defref *mounted? false
+          :examples $ []
+          :schema $ quote $ Ref Bool
         '*reel $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *reel (typed/new-reel app.schema/store)
           :examples $ []
@@ -228,7 +232,7 @@
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
               (app.schema/Op action)
                 typed/record-op updater @*reel action (generate-id!) (host/now-ms)
-            render-app!
+            when @*mounted? $ render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn app.schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
@@ -248,6 +252,7 @@
                     dispatch! $ app.schema/Op :hydrate-storage $ app.schema/decode-store parsed
                   (:err _) &unit
               (:none) &unit
+            reset! *mounted? true
             render-app!
             listen-devtools! |k on-control!
             add-event-listener! |beforeunload $ fn (_)
