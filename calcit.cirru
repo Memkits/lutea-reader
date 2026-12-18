@@ -33,7 +33,7 @@
                           :padding "|40px 80px"
                           :background-color $ hsl 0 0 94
                         :on-input $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn Op $ -> Unit
                             -> Unit
                           d! $ Op :content $ event-value e
@@ -42,7 +42,7 @@
                   :class-name $ str-spaced css/link css-toggle
                   :inner-text |Toggle
                   :on-click $ fn (e d!)
-                    hint-fn $ Fn respo.schema/RespoEvent
+                    fn-type $ Fn respo.schema/RespoEvent
                       Fn Op $ -> Unit
                       -> Unit
                     d! $ Op :toggle-rendered
@@ -71,7 +71,7 @@
                 a $ {} (:inner-text |Speech)
                   :class-name $ str-spaced css/link css-speech-button
                   :on-click $ fn (e d!)
-                    hint-fn $ Fn respo.schema/RespoEvent
+                    fn-type $ Fn respo.schema/RespoEvent
                       Fn Op $ -> Unit
                       -> Unit
                     speak-text! p lang
@@ -256,11 +256,11 @@
             render-app!
             listen-devtools! |k on-control!
             add-event-listener! |beforeunload $ fn (_)
-              hint-fn $ Fn js-ffi.browser/EventHost $ -> Unit
+              fn-type $ Fn js-ffi.browser/EventHost $ -> Unit
               persist-storage!
             set-interval! persist-storage! 60000
             add-event-listener! |keydown $ fn (event)
-              hint-fn $ Fn js-ffi.browser/EventHost $ -> Unit
+              fn-type $ Fn js-ffi.browser/EventHost $ -> Unit
               when
                 toggle-shortcut? $ keyboard-event-host event
                 dispatch! $ app.schema/Op :toggle-rendered
