@@ -2,6 +2,8 @@
 
 长文本阅读工具：[Demo](https://r.tiye.me/Memkits/lutea-reader/)。支持 `mode`（dev/release）、`lang`（en-US/zh-CN）和原 `azure-key` 语音配置。
 
+源码在线浏览：<a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Memkits/lutea-reader" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>
+
 ## 使用者需要注意
 
 配对正式 **Calcit / @calcit/procs 0.62.0**、Caps 0.1.2、Node 24 和 Yarn 4.18.0。模块使用正式 Respo 0.20.14、Reel 0.11.23、UI 0.16.17、JS FFI 0.2.45，传递 Router 0.12.30。重新安装完整图、生成 JS、重启并刷新。
