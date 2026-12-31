@@ -72,7 +72,7 @@
                       Fn Op $ -> Unit
                       -> Unit
                     speak-text! p lang
-          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :js-ffi)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :js-ffi :state)
         'comp-reader-ui $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-reader-ui (content)
             let
@@ -100,7 +100,7 @@
                     :color $ hsl 0 0 $ +
                       &max 0 $ - 50 $ * 5 len
                       * 50 $ pow (/ idx len) 1.2
-          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :js-ffi :state)
         'css-content-area $ %{} 'CodeEntry
           :code $ quote $ defstyle css-content-area
             {} $ |$0 $ {} (:font-family ui/font-normal) (:font-size |16px) (:padding "|40px 80px") (:max-width |960px) (:margin "|0 auto")
